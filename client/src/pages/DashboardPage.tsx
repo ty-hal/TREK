@@ -18,7 +18,7 @@ import {
 import {
   Plus, Edit2, Trash2, Archive, Copy, ArrowRight, MapPin,
   Hotel, Utensils, Clock, ArrowRightLeft, Calendar, CloudSun, CloudRain, Droplets, Wind,
-  LayoutGrid, List, X, CalendarPlus, ChevronLeft, ChevronRight,
+  LayoutGrid, X, CalendarPlus, ChevronLeft, ChevronRight,
 } from 'lucide-react'
 
 const ARRANGE_HOLD_MS = 420
@@ -547,7 +547,6 @@ export default function DashboardPage(): React.ReactElement {
                   </button>
                   <div className="seg trip-view-select" role="group" aria-label="Trip view">
                     <button type="button" aria-pressed={viewMode === 'grid'} onClick={() => selectViewMode('grid')}><LayoutGrid size={15} />Grid</button>
-                    <button type="button" aria-pressed={viewMode === 'list'} onClick={() => selectViewMode('list')}><List size={15} />List</button>
                     {tripFilter === 'planned' && <button type="button" aria-pressed={viewMode === 'seasons'} onClick={() => selectViewMode('seasons')}>Seasons</button>}
                   </div>
                 </div>
@@ -585,7 +584,7 @@ export default function DashboardPage(): React.ReactElement {
                 <TripSeasonsView trips={[...(spotlight ? [spotlight] : []), ...gridTrips.filter(trip => trip.id !== spotlight?.id)]} onOpen={id => navigate(`/trips/${id}`)} />
               ) : viewMode !== 'seasons' || tripFilter !== 'planned' ? (
               <div
-                className={`trips${viewMode === 'list' ? ' list-view' : ''}${canReorder && arrangedTrips.length > 1 ? ' trips-reorderable' : ''}${arrangeMode ? ' is-arranging' : ''}`}
+                className={`trips${canReorder && arrangedTrips.length > 1 ? ' trips-reorderable' : ''}${arrangeMode ? ' is-arranging' : ''}`}
                 aria-busy={isLoading}
               >
                 {isLoading && arrangedTrips.length === 0 && Array.from({ length: 3 }, (_, index) => (
@@ -619,6 +618,7 @@ export default function DashboardPage(): React.ReactElement {
                     onCopy={() => setCopyTrip(trip)}
                     onArchive={() => trip.is_archived ? handleUnarchive(trip.id) : handleArchive(trip.id)}
                     onDelete={() => setDeleteTrip(trip)}
+                    showStatus={tripFilter !== 'planned'}
                     reorderable={canReorder && arrangedTrips.length > 1}
                     arrangeMode={arrangeMode}
                     dragging={lift?.tripId === trip.id}
@@ -790,6 +790,7 @@ export default function DashboardPage(): React.ReactElement {
                     onCopy={() => {}}
                     onArchive={() => {}}
                     onDelete={() => {}}
+                    showStatus={tripFilter !== 'planned'}
                     floating
                   />
                 </div>
@@ -1121,11 +1122,12 @@ function AtlasStats({ stats }: { stats: TravelStats | null }): React.ReactElemen
 
 // ── Trip card ────────────────────────────────────────────────────────────────
 function TripCard({ trip, index, locale, badges, href, onOpen, onEdit, onCopy, onArchive, onDelete,
-  reorderable = false, arrangeMode = false, dragging = false, dragOver = false, floating = false,
+  showStatus = true, reorderable = false, arrangeMode = false, dragging = false, dragOver = false, floating = false,
   onArrangePointerDown, suppressOpen,
 }: {
   trip: DashboardTrip; index: number; locale: string; badges?: TripCardBadge[]; href: string; onOpen: () => void
   onEdit: () => void; onCopy: () => void; onArchive: () => void; onDelete: () => void
+  showStatus?: boolean
   reorderable?: boolean
   arrangeMode?: boolean
   dragging?: boolean
@@ -1143,13 +1145,12 @@ function TripCard({ trip, index, locale, badges, href, onOpen, onEdit, onCopy, o
   const until = daysUntil(trip.start_date)
   const approximateDate = trip.date_precision && trip.date_precision !== 'day' ? trip.date_label : null
 
-  const statusClass = status === 'ongoing' ? '' : status === 'past' ? 'completed' : status === 'future' || status === 'today' || status === 'tomorrow' ? 'upcoming' : 'idea'
+  const statusClass = status === 'future' || status === 'today' || status === 'tomorrow' ? 'upcoming' : ''
   const statusLabel = status === 'ongoing' ? t('dashboard.mobile.liveNow')
     : status === 'today' ? t('dashboard.status.today')
     : status === 'tomorrow' ? t('dashboard.status.tomorrow')
     : status === 'future' && until !== null ? (until > 60 ? t('dashboard.mobile.inMonths', { count: Math.round(until / 30) }) : t('dashboard.mobile.inDays', { count: until }))
-    : status === 'past' ? t('dashboard.mobile.completed')
-    : t('dashboard.card.idea')
+    : null
 
   const stop = (e: React.MouseEvent, fn: () => void) => { e.stopPropagation(); fn() }
 
@@ -1158,7 +1159,6 @@ function TripCard({ trip, index, locale, badges, href, onOpen, onEdit, onCopy, o
       className={`trip-card${dragging && !floating ? ' is-drag-placeholder' : ''}${dragOver ? ' is-drag-over' : ''}`}
       data-trip-index={floating ? undefined : index}
       aria-grabbed={dragging || undefined}
-      title={!floating && reorderable && !arrangeMode ? t('dashboard.reorder.arrangeHint') : undefined}
       onClick={(e) => {
         if (floating) return
         if (suppressOpen?.()) return
@@ -1168,11 +1168,11 @@ function TripCard({ trip, index, locale, badges, href, onOpen, onEdit, onCopy, o
       onMouseLeave={() => setIsHovered(false)}
       onPointerDown={!floating && reorderable ? onArrangePointerDown : undefined}
     >
-      <div className="trip-cover" style={{ background: tripGradient(trip.id) }}>
+      <div className={`trip-cover${covers.length ? ' has-carousel' : ''}`} style={{ background: tripGradient(trip.id) }}>
         {covers.length
           ? <CoverImages images={covers} className="trip-cover-image" isHovered={isHovered && !arrangeMode} fallback={tripGradient(trip.id)} objectPosition={COVER_OBJECT_POSITION[trip.title]} />
           : <div style={{ width: '100%', height: '100%', background: tripGradient(trip.id) }} />}
-        <div className={`trip-status ${statusClass}`}><span className="indicator" /> {statusLabel}</div>
+        {showStatus && statusLabel && <div className={`trip-status ${statusClass}`}><span className="indicator" /> {statusLabel}</div>}
         <div className="trip-actions">
           <button className="trip-action-btn" aria-label={t('common.edit')} onClick={(e) => stop(e, onEdit)}><Edit2 size={16} /></button>
           <button className="trip-action-btn" aria-label={t('dashboard.aria.duplicate')} onClick={(e) => stop(e, onCopy)}><Copy size={16} /></button>

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Sun, Cloud, CloudRain, CloudSnow, CloudDrizzle, CloudLightning, Wind } from 'lucide-react'
+import { Sun, Cloud, CloudRain, CloudSnow, CloudDrizzle, CloudLightning, Wind, Droplets } from 'lucide-react'
 import { fetchWeather } from '../../services/weatherQueue'
 import { useSettingsStore } from '../../store/settingsStore'
 import { useTranslation } from '../../i18n'
@@ -43,11 +43,12 @@ interface WeatherWidgetProps {
   lng: number | null
   date: string
   compact?: boolean
+  details?: boolean
   /** Vertical icon-over-temp layout that inherits its color (for the day badge). */
   stacked?: boolean
 }
 
-export default function WeatherWidget({ lat, lng, date, compact = false, stacked = false }: WeatherWidgetProps) {
+export default function WeatherWidget({ lat, lng, date, compact = false, stacked = false, details = false }: WeatherWidgetProps) {
   const { t } = useTranslation()
   const [weather, setWeather] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -116,12 +117,31 @@ export default function WeatherWidget({ lat, lng, date, compact = false, stacked
   const isClimate = weather.type === 'climate'
   const climateHint = isClimate ? t('day.climateHint') : undefined
   const climateLabel = isClimate ? `${temp !== null ? `${temp}${unit}. ` : ''}${climateHint}` : undefined
+  const formatTemp = (value: number) => Math.round(isFahrenheit ? value * 9 / 5 + 32 : value)
+
+  if (details) {
+    const range = weather.temp_min != null && weather.temp_max != null
+      ? `${formatTemp(weather.temp_min)}°–${formatTemp(weather.temp_max)}${unit}`
+      : temp !== null ? `${temp}${unit}` : null
+    return (
+      <div className="bg-surface-secondary text-content-muted" title={climateHint} style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, minHeight: 30, padding: '5px 10px', borderRadius: 8, fontSize: 'calc(11px * var(--fs-scale-caption, 1))', ...fontStyle }}>
+        <WeatherIcon main={weather.main} size={15} />
+        {weather.description && <span style={{ textTransform: 'capitalize' }}>{weather.description}</span>}
+        {range && <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{isClimate ? 'Ø ' : ''}{range}</span>}
+        {!isClimate && weather.precipitation_probability_max != null && (
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+            <Droplets size={12} aria-hidden="true" />{Math.round(weather.precipitation_probability_max)}%
+          </span>
+        )}
+      </div>
+    )
+  }
 
   if (stacked) {
     return (
-      <div role={isClimate ? 'img' : undefined} aria-label={climateLabel} title={climateHint} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, fontSize: 'calc(13.5px * var(--fs-scale-caption, 1))', fontWeight: 700, lineHeight: 1, color: 'inherit', letterSpacing: '-0.02em', ...fontStyle }}>
+      <div role="img" aria-label={`${weather.description || weather.main}${temp !== null ? `, ${temp}${unit}` : ''}${climateHint ? `. ${climateHint}` : ''}`} title={climateHint || weather.description} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, fontSize: 'calc(12px * var(--fs-scale-caption, 1))', fontWeight: 700, lineHeight: 1, color: 'inherit', letterSpacing: '-0.02em', ...fontStyle }}>
         <WeatherIcon main={weather.main} size={18} />
-        {temp !== null && <span>{isClimate ? 'Ø' : ''}{temp}°</span>}
+        {temp !== null && <span>{isClimate ? 'Ø ' : ''}{temp}{unit}</span>}
       </div>
     )
   }

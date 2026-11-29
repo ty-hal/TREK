@@ -191,6 +191,18 @@ Open `http://localhost:3000`. On first boot TREK seeds an admin account — if y
 
 <br />
 
+## Screenshot testing
+
+Run the full desktop and mobile screenshot suite with `make capture`. To focus on a page, tab, or flow, pass a Playwright filter to `make capture-target`:
+
+```bash
+make capture-target ARGS='--grep "account tab"'
+make capture-target ARGS='--grep "admin panel.*users"'
+make capture-target ARGS='--project=screenshots --grep "atlas"'
+```
+
+Filters match screenshot test titles, including their `test.describe` group. The targeted command still builds shared code and runs the isolated E2E setup and seed. Captures are staged under `client/e2e/.tmp/shots/`; see [AGENTS.md](AGENTS.md#visual-capture-make-capture) for review and promotion steps.
+
 ## Tech stack
 
 <div align="center">

@@ -1,8 +1,8 @@
-STANDARDS_PROJECT := World-Travel (TREK)
+STANDARDS_PROJECT := world-travel (TREK)
 STANDARDS_CUSTOM_HELP := 1
 include ../make/standards.mk
 
-.PHONY: setup start test check capture capture-promote capture-open help
+.PHONY: setup start test check capture capture-target capture-promote capture-open help
 
 setup:
 	npm run setup
@@ -19,6 +19,9 @@ check:
 capture:
 	CI=1 npm run capture
 
+capture-target:
+	CI=1 npm run build --workspace=shared && CI=1 npm run shots --workspace=client -- $(ARGS)
+
 capture-promote:
 	cd client && node e2e/screenshots/promote.mjs $(ARGS)
 
@@ -34,6 +37,7 @@ help:
 	@echo "  make test     Run automated tests"
 	@echo "  make check    Lint, typecheck, and static verification"
 	@echo "  make capture  Playwright wiki screenshots"
+	@echo "  make capture-target ARGS='--grep account tab'  Run matching screenshots only"
 	@echo ""
 	@echo "Capture output (gitignored staging):"
 	@echo "  client/e2e/.tmp/shots/     *.png, *.html, *.css.json per screen"

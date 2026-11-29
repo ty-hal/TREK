@@ -557,7 +557,7 @@ async function _getWeatherImpl(
 
     // Forecast range (-1 .. +16 days)
     if (diffDays >= -1 && diffDays <= 16) {
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&daily=temperature_2m_max,temperature_2m_min,weathercode&timezone=auto&forecast_days=16`;
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&daily=temperature_2m_max,temperature_2m_min,weathercode,precipitation_probability_max&timezone=auto&forecast_days=16`;
       const response = await fetchOpenMeteo(url);
       const data = await response.json() as OpenMeteoForecast;
 
@@ -576,6 +576,7 @@ async function _getWeatherImpl(
           temp: Math.round((data.daily!.temperature_2m_max[idx] + data.daily!.temperature_2m_min[idx]) / 2),
           temp_max: Math.round(data.daily!.temperature_2m_max[idx]),
           temp_min: Math.round(data.daily!.temperature_2m_min[idx]),
+          precipitation_probability_max: data.daily!.precipitation_probability_max?.[idx],
           main: WMO_MAP[code] || 'Clouds',
           description: descriptions[code] || '',
           type: 'forecast',

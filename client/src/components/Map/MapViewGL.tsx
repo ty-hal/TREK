@@ -89,7 +89,6 @@ interface Props {
   leftWidth?: number
   rightWidth?: number
   hasInspector?: boolean
-  hasDayDetail?: boolean
   reservations?: Reservation[]
   visibleConnectionIds?: number[]
   showTransitRoutes?: boolean
@@ -211,7 +210,6 @@ export function MapViewGL({
   leftWidth = 0,
   rightWidth = 0,
   hasInspector = false,
-  hasDayDetail = false,
   reservations = [],
   visibleConnectionIds = [],
   showTransitRoutes = true,
@@ -978,9 +976,9 @@ export function MapViewGL({
     const isMobile = typeof window !== 'undefined' && window.innerWidth < 768
     if (isMobile) return { top: 40, right: 20, bottom: 40, left: 20 }
     const top = 60
-    const bottom = hasInspector ? 320 : hasDayDetail ? 280 : 60
+    const bottom = hasInspector ? 320 : 60
     return { top, right: rightWidth + 40, bottom, left: leftWidth + 40 }
-  }, [leftWidth, rightWidth, hasInspector, hasDayDetail])
+  }, [leftWidth, rightWidth, hasInspector])
 
   const prevFitKey = useRef<number | null>(-1)
   const pendingRouteFitRef = useRef<{ fitKey: number | null; routeKey: string } | null>(null)

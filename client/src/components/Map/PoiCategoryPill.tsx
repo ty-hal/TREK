@@ -13,10 +13,11 @@ interface Props {
   moved?: boolean
   onSearchArea?: () => void
   className?: string
+  embedded?: boolean
 }
 
 // Nearby-map discovery control, separate from the planned-place category filter.
-export default function PoiCategoryPill({ active, onToggle, loadingKeys, errorKeys, moved, onSearchArea, className }: Props) {
+export default function PoiCategoryPill({ active, onToggle, loadingKeys, errorKeys, moved, onSearchArea, className, embedded = false }: Props) {
   const { t } = useTranslation()
   const anyError = !!errorKeys && Array.from(active).some(k => errorKeys.has(k))
 
@@ -28,7 +29,7 @@ export default function PoiCategoryPill({ active, onToggle, loadingKeys, errorKe
 
   return (
     <div className={className} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, height: 44, maxWidth: '100%', overflowX: 'auto', boxSizing: 'border-box', padding: '4px 10px', borderRadius: 14, pointerEvents: 'auto', ...frosted }} aria-label="Explore nearby places">
+      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, height: embedded ? 40 : 46, maxWidth: '100%', overflowX: 'auto', overflowY: 'hidden', boxSizing: 'border-box', padding: embedded ? '2px 6px' : '4px 10px', borderRadius: embedded ? 10 : 14, pointerEvents: 'auto', ...(embedded ? {} : frosted) }} aria-label="Explore nearby places">
         <span style={{ fontSize: 13, fontWeight: 500, lineHeight: 1, color: 'var(--text-secondary)', whiteSpace: 'nowrap', paddingLeft: 2, fontFamily: 'inherit' }}>Explore nearby</span>
         {POI_CATEGORIES.map(cat => {
           const on = active.has(cat.key)

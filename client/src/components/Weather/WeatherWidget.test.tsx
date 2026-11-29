@@ -117,6 +117,20 @@ describe('WeatherWidget', () => {
     })
   })
 
+  it('shows expanded forecast details with temperature range and precipitation chance', async () => {
+    vi.mocked(weatherApi.get).mockResolvedValue(buildWeather({
+      temp_min: 14,
+      temp_max: 22,
+      precipitation_probability_max: 35,
+    }))
+    useSettingsStore.setState({ settings: { ...useSettingsStore.getState().settings, temperature_unit: 'celsius' } })
+    render(<WeatherWidget lat={48.86} lng={2.35} date="2025-06-01" details />)
+
+    expect(await screen.findByText('clear sky')).toBeInTheDocument()
+    expect(screen.getByText('14°–22°C')).toBeInTheDocument()
+    expect(screen.getByText('35%')).toBeInTheDocument()
+  })
+
   it('FE-COMP-WEATHERWIDGET-010: uses cached data from sessionStorage', async () => {
     const cached = buildWeather({ temp: 20 })
     sessionStorage.setItem('weather_48.86_2.35_2025-06-01', JSON.stringify(cached))

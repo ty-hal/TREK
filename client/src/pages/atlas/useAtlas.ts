@@ -5,7 +5,7 @@ import { useSettingsStore } from '../../store/settingsStore'
 import apiClient, { mapsApi, pluginsApi, type PluginAtlasLayer } from '../../api/client'
 import L from 'leaflet'
 import type { GeoJsonFeatureCollection } from '../../types'
-import { A2_TO_A3, normalizeRegionName, type AtlasData, type CountryDetail, type BucketItem } from './atlasModel'
+import { A2_TO_A3, atlasVisitedColorMap, normalizeRegionName, type AtlasData, type CountryDetail, type BucketItem } from './atlasModel'
 import { continentForCountry } from '@trek/shared'
 import { atlasMaxBounds, atlasUnvisitedLandFill, atlasWorldZoom, ATLAS_WORLD_LAT, ATLAS_WORLD_ZOOM } from '../../components/Map/leafletTiles'
 
@@ -288,6 +288,7 @@ export function useAtlas() {
     const visitedA3 = new Set(data.countries.map(c => A2_TO_A3[c.code]).filter(Boolean))
     const countryMap = {}
     data.countries.forEach(c => { if (A2_TO_A3[c.code]) countryMap[A2_TO_A3[c.code]] = c })
+    const colorMap = atlasVisitedColorMap(geoData.features, visitedA3)
 
     // Preserve current map view
     const currentCenter = mapInstance.current.getCenter()
@@ -296,14 +297,6 @@ export function useAtlas() {
     if (geoLayerRef.current) {
       mapInstance.current.removeLayer(geoLayerRef.current)
     }
-
-    // Generate deterministic color per country code
-    const VISITED_COLORS = ['#6366f1','#ec4899','#14b8a6','#f97316','#8b5cf6','#ef4444','#3b82f6','#22c55e','#06b6d4','#f43f5e','#a855f7','#10b981','#0ea5e9','#e11d48','#0d9488','#7c3aed','#2563eb','#dc2626','#059669','#d946ef']
-    // Assign colors in order of visit (by index in countries array) so no two neighbors share a color easily
-    const visitedA3List = [...visitedA3]
-    const colorMap = {}
-    visitedA3List.forEach((a3, i) => { colorMap[a3] = VISITED_COLORS[i % VISITED_COLORS.length] })
-    const colorForCode = (a3) => colorMap[a3] || VISITED_COLORS[0]
 
     const canvasRenderer = L.canvas({ padding: 0.5, tolerance: 5 })
 
@@ -315,7 +308,7 @@ export function useAtlas() {
         const a3 = feature.properties?.ADM0_A3 || feature.properties?.ISO_A3 || feature.properties?.['ISO3166-1-Alpha-3'] || feature.id
         const visited = visitedA3.has(a3)
         if (visited) {
-          return { fillColor: colorForCode(a3), fillOpacity: 0.7, color: dark ? '#94a3b8' : '#cbd5e1', weight: 0.5 }
+          return { fillColor: colorMap[a3], fillOpacity: 0.7, color: dark ? '#94a3b8' : '#cbd5e1', weight: 0.5 }
         }
         return atlasUnvisitedLandFill(dark)
       },

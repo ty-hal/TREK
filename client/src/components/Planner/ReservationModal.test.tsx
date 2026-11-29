@@ -699,7 +699,6 @@ describe('ReservationModal', () => {
   });
 
   // ── Hotel day-range picker — non-monotonic IDs (issue #929) ───────────────
-  // Mirrors DayDetailPanel-056/057 for the ReservationModal path.
   // ID layout: day_number 1-9 → IDs 17-25, day_number 10-16 → IDs 1-7.
 
   function buildNonMonotonicDaysRM() {

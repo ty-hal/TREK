@@ -1,5 +1,23 @@
 import { describe, it, expect } from 'vitest';
-import { A2_TO_A3, normalizeRegionName } from './atlasModel';
+import { A2_TO_A3, ATLAS_VISITED_COLORS, atlasVisitedColorMap, normalizeRegionName } from './atlasModel';
+
+describe('ATLAS_VISITED_COLORS', () => {
+  it('provides a distinct curated color for each of the first ten visited countries', () => {
+    expect(ATLAS_VISITED_COLORS).toHaveLength(10);
+    expect(new Set(ATLAS_VISITED_COLORS).size).toBe(ATLAS_VISITED_COLORS.length);
+  });
+});
+
+describe('atlasVisitedColorMap', () => {
+  it('chooses contrasting palette colors for countries sharing a border', () => {
+    const features = [
+      { properties: { ADM0_A3: 'CAN' }, geometry: { coordinates: [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]] } },
+      { properties: { ADM0_A3: 'USA' }, geometry: { coordinates: [[[1, 0], [2, 0], [2, 1], [1, 1], [1, 0]]] } },
+    ];
+    const colors = atlasVisitedColorMap(features, new Set(['CAN', 'USA']));
+    expect(colors.CAN).not.toBe(colors.USA);
+  });
+});
 
 describe('normalizeRegionName', () => {
   it('matches names that only differ by diacritics (Ile-de-France vs Île-de-France)', () => {

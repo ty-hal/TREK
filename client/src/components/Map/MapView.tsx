@@ -248,7 +248,6 @@ function MapController({ center, zoom }: MapControllerProps) {
 // finished computing asynchronously — re-fit once more to include the full route
 // polyline, so a route that bulges past its stops stays in view (#1128).
 interface BoundsControllerProps {
-  hasDayDetail?: boolean
   places: Place[]
   /** True when `places` is the selected day's stops (must always fit; never skip). */
   isDayFit?: boolean
@@ -261,7 +260,7 @@ interface BoundsControllerProps {
   framedOnMount?: boolean
 }
 
-function BoundsController({ places, isDayFit = false, routeCoords, fitKey, fitExtraCoords = null, paddingOpts, hasDayDetail, framedOnMount = false }: BoundsControllerProps) {
+function BoundsController({ places, isDayFit = false, routeCoords, fitKey, fitExtraCoords = null, paddingOpts, framedOnMount = false }: BoundsControllerProps) {
   const map = useMap()
   const prevFitKey = useRef(-1)
   const awaitingRoute = useRef(false)
@@ -273,12 +272,9 @@ function BoundsController({ places, isDayFit = false, routeCoords, fitKey, fitEx
       const bounds = L.latLngBounds(coords)
       if (bounds.isValid()) {
         map.fitBounds(bounds, { ...paddingOpts, maxZoom: 16, animate: true })
-        if (hasDayDetail) {
-          setTimeout(() => map.panBy([0, 150], { animate: true }), 300)
-        }
       }
     } catch {}
-  }, [map, paddingOpts, hasDayDetail])
+  }, [map, paddingOpts])
 
   // New fitKey (initial trip fit or a day selection): fit to the destinations now
   // and arm a one-shot re-fit for when the route arrives.
@@ -476,7 +472,6 @@ export const MapView = memo(function MapView({
   leftWidth = 0,
   rightWidth = 0,
   hasInspector = false,
-  hasDayDetail = false,
   reservations = [] as Reservation[],
   showReservationStats = false,
   visibleConnectionIds = [] as number[],
@@ -504,8 +499,8 @@ export const MapView = memo(function MapView({
   ), [reservations, visibleConnectionIds, showTransitRoutes])
   // Real road geometry for car/bus/taxi/bicycle bookings (straight line until it loads/if it fails).
   const transportRoutes = useTransportRoutes(visibleReservations)
-  // Dynamic padding: account for sidebars + bottom inspector + day detail panel
-  // The chrome overlaying the map (side panels, day detail). Kept as a plain box so both the
+  // Dynamic padding: account for sidebars + bottom inspector
+  // The chrome overlaying the map (side panels, inspector). Kept as a plain box so both the
   // Leaflet fit options and the opening-camera maths can read the same numbers.
   const paddingBox = useMemo((): ViewportPadding => {
     const isMobile = typeof window !== 'undefined' && window.innerWidth < 768
@@ -513,10 +508,10 @@ export const MapView = memo(function MapView({
     return {
       top: 60,
       right: rightWidth + 40,
-      bottom: hasInspector ? 320 : hasDayDetail ? 280 : 60,
+      bottom: hasInspector ? 320 : 60,
       left: leftWidth + 40,
     }
-  }, [leftWidth, rightWidth, hasInspector, hasDayDetail])
+  }, [leftWidth, rightWidth, hasInspector])
 
   const paddingOpts = useMemo((): L.FitBoundsOptions => ({
     paddingTopLeft: [paddingBox.left, paddingBox.top],
@@ -725,7 +720,6 @@ export const MapView = memo(function MapView({
         fitKey={fitKey}
         fitExtraCoords={fitExtraCoords}
         paddingOpts={paddingOpts}
-        hasDayDetail={hasDayDetail}
         framedOnMount={initialView.framed}
       />
       <SelectionController places={places} selectedPlaceId={selectedPlaceId} focusKey={focusKey} dayPlaces={dayPlaces} paddingOpts={paddingOpts} />

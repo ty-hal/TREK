@@ -31,6 +31,8 @@ The E2E seed (`client/e2e/seed.ts`) creates **two extra trips** (plus the main J
 
 1. Stop any dev server on `:5173` / `:3001`, or just use `make capture` (forces isolated stack).
 2. `make capture` — runs `playwright test --project=screenshots` (`client/e2e/screenshots/*.shot.ts`).
+   For a targeted run, use `make capture-target ARGS='--grep "account tab"'`; filters match test titles (including `test.describe` groups). Examples: `--grep "admin panel.*users"`, `--project=screenshots --grep "atlas"`, or a spec path such as `e2e/screenshots/atlas.shot.ts`.
+   The targeted command still builds shared code and runs the seed project, but skips non-matching screenshot cases.
 3. Review files under `client/e2e/.tmp/shots/`.
 4. `make capture-promote` — resizes PNGs into `wiki/assets/` (HTML/CSS stay in staging only).
 5. Optional dry run: `make capture-promote ARGS=--dry`.

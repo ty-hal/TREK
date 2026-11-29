@@ -43,9 +43,9 @@ export function useDashboard() {
   const [isLoading, setIsLoading] = useState<boolean>(true)
   const [showForm, setShowForm] = useState<boolean>(false)
   const [editingTrip, setEditingTrip] = useState<DashboardTrip | null>(null)
-  const [viewMode, setViewMode] = useState<'grid' | 'list' | 'seasons'>(() => {
+  const [viewMode, setViewMode] = useState<'grid' | 'seasons'>(() => {
     const saved = localStorage.getItem('trek_dashboard_view')
-    return saved === 'list' || saved === 'seasons' ? saved : 'grid'
+    return saved === 'seasons' ? saved : 'grid'
   })
   const [deleteTrip, setDeleteTrip] = useState<DashboardTrip | null>(null)
   const [copyTrip, setCopyTrip] = useState<DashboardTrip | null>(null)
@@ -65,7 +65,7 @@ export function useDashboard() {
   const { t, locale } = useTranslation()
   const { demoMode, authCheckFailed, loadUser } = useAuthStore()
 
-  const selectViewMode = (next: 'grid' | 'list' | 'seasons') => {
+  const selectViewMode = (next: 'grid' | 'seasons') => {
     setViewMode(next)
     localStorage.setItem('trek_dashboard_view', next)
   }

@@ -1758,9 +1758,7 @@ html.dark .collab-note-md a, html.dark .collab-note-md-full a,
 .collab-note-md-full hr { border: none; border-top: 1px solid var(--border-primary); margin: 0.8em 0; }
 
 /* Day-plan header ⋯ overflow menu — reveal on row hover (pointer devices). */
-@media (max-width: 767px) {
-  .dp-day-header-content { padding-right: 36px; }
-}
+.dp-day-header-content { padding-right: 36px; }
 .dp-day-actions button {
   color: var(--text-secondary);
   transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;

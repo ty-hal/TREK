@@ -110,7 +110,6 @@ function makeDefaultProps(overrides = {}) {
     selectedAssignmentId: null,
     onSelectDay: vi.fn(),
     onPlaceClick: vi.fn(),
-    onDayDetail: vi.fn(),
     accommodations: [],
     onReorder: vi.fn(),
     onUpdateDayTitle: vi.fn(),
@@ -455,15 +454,15 @@ describe('DayPlanSidebar', () => {
     expect(screen.queryByLabelText('Hide all booking routes')).not.toBeInTheDocument()
   })
 
-  // ── Day info button ─────────────────────────────────────────────────────
+  // ── Expanded day selection ───────────────────────────────────────────────
 
-  it('FE-PLANNER-DAYPLAN-018: clicking day header calls onDayDetail', async () => {
+  it('FE-PLANNER-DAYPLAN-018: clicking day header selects the day', async () => {
     const user = userEvent.setup()
     const day = buildDay({ id: 10, date: '2025-06-01', title: 'My Day' })
-    const onDayDetail = vi.fn()
-    render(<DayPlanSidebar {...makeDefaultProps({ days: [day], onDayDetail })} />)
+    const onSelectDay = vi.fn()
+    render(<DayPlanSidebar {...makeDefaultProps({ days: [day], onSelectDay })} />)
     await user.click(screen.getByText('My Day'))
-    expect(onDayDetail).toHaveBeenCalledWith(day)
+    expect(onSelectDay).toHaveBeenCalledWith(day.id)
   })
 
   // ── Context menu ────────────────────────────────────────────────────────
@@ -806,8 +805,6 @@ describe('DayPlanSidebar', () => {
     await user.click(firstRowDownBtn)
     await waitFor(() => expect(onReorder).toHaveBeenCalledWith(10, expect.any(Array)))
   })
-
-  // Day-title renaming moved to DayDetailPanel (#1065) — covered there.
 
   // ── ICS export button ────────────────────────────────────────────────────
 

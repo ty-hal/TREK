@@ -86,14 +86,6 @@ vi.mock('../components/Planner/PlaceInspector', () => ({
   },
 }));
 
-const capturedDayDetailPanelProps: { current: Record<string, any> } = { current: {} };
-vi.mock('../components/Planner/DayDetailPanel', () => ({
-  default: (props: Record<string, any>) => {
-    capturedDayDetailPanelProps.current = props;
-    return null;
-  },
-}));
-
 vi.mock('../components/Memories/MemoriesPanel', () => ({
   default: () => React.createElement('div', { 'data-testid': 'memories-panel' }),
 }));
@@ -246,7 +238,6 @@ beforeEach(() => {
   capturedPlaceFormModalProps.current = {};
   capturedReservationModalProps.current = {};
   capturedConfirmDialogProps.current = {};
-  capturedDayDetailPanelProps.current = {};
   capturedTripFormModalProps.current = {};
   capturedTripMembersModalProps.current = {};
   capturedFileManagerProps.current = {};
@@ -1082,29 +1073,6 @@ describe('TripPlannerPage', () => {
     });
   });
 
-  describe('FE-PAGE-PLANNER-033: onDayDetail covers DayDetailPanel render path', () => {
-    it('shows DayDetailPanel section when onDayDetail is called via DayPlanSidebar props', async () => {
-      vi.useFakeTimers();
-
-      const { day } = seedTripStore({ id: 42 });
-
-      renderPlannerPage(42);
-
-      act(() => { vi.runAllTimers(); });
-
-      vi.useRealTimers();
-
-      await waitFor(() => {
-        expect(screen.getByTestId('day-plan-sidebar')).toBeInTheDocument();
-      });
-
-      // Triggers showDayDetail = day, covering DayDetailPanel conditional block
-      await act(async () => {
-        capturedDayPlanSidebarProps.current.onDayDetail?.(day);
-      });
-    });
-  });
-
   describe('FE-PAGE-PLANNER-034: onRouteCalculated covers route state setters', () => {
     it('calls onRouteCalculated with route data and null to cover both branches', async () => {
       vi.useFakeTimers();
@@ -1182,44 +1150,6 @@ describe('TripPlannerPage', () => {
 
       await act(async () => {
         capturedDayPlanSidebarProps.current.onUndo?.();
-      });
-    });
-  });
-
-  describe('FE-PAGE-PLANNER-038: DayDetailPanel onClose and onToggleCollapse callbacks', () => {
-    it('calls DayDetailPanel onClose and onToggleCollapse to cover those inline lambdas', async () => {
-      vi.useFakeTimers();
-
-      const { day } = seedTripStore({ id: 42 });
-
-      renderPlannerPage(42);
-
-      act(() => { vi.runAllTimers(); });
-
-      vi.useRealTimers();
-
-      await waitFor(() => {
-        expect(screen.getByTestId('day-plan-sidebar')).toBeInTheDocument();
-      });
-
-      // Set showDayDetail
-      await act(async () => {
-        capturedDayPlanSidebarProps.current.onDayDetail?.(day);
-      });
-
-      // Call onClose — covers line 766 lambda: setShowDayDetail(null); handleSelectDay(null)
-      await act(async () => {
-        capturedDayDetailPanelProps.current.onClose?.();
-      });
-
-      // Re-open to test onToggleCollapse
-      await act(async () => {
-        capturedDayPlanSidebarProps.current.onDayDetail?.(day);
-      });
-
-      // Call onToggleCollapse — covers line 771 lambda: setDayDetailCollapsed(c => !c)
-      await act(async () => {
-        capturedDayDetailPanelProps.current.onToggleCollapse?.();
       });
     });
   });

@@ -7,13 +7,14 @@ interface MapScopeControlProps {
   value: MapScope
   onChange: (next: MapScope) => void
   daySelected: boolean
+  embedded?: boolean
 }
 
 /**
  * Map chrome: scope which pins are shown (All / This day / Unscheduled).
  * Opaque card shell so it stays readable over blue water / satellite tiles.
  */
-export function MapScopeControl({ value, onChange, daySelected }: MapScopeControlProps): ReactElement {
+export function MapScopeControl({ value, onChange, daySelected, embedded = false }: MapScopeControlProps): ReactElement {
   const { t } = useTranslation()
   const options: { id: MapScope; label: string; disabled?: boolean; title?: string }[] = [
     { id: 'all', label: t('planner.mapScope.all'), title: t('planner.mapScope.allHint') },
@@ -30,13 +31,13 @@ export function MapScopeControl({ value, onChange, daySelected }: MapScopeContro
         display: 'inline-flex',
         alignItems: 'center',
         gap: 2,
-        height: 44,
+        height: embedded ? 40 : 44,
         boxSizing: 'border-box',
-        padding: 4,
+        padding: embedded ? 0 : 4,
         borderRadius: 14,
-        background: 'var(--bg-card)',
-        border: '1px solid var(--border-primary)',
-        boxShadow: 'var(--sidebar-shadow, 0 4px 16px rgba(0,0,0,0.18))',
+        background: embedded ? 'transparent' : 'var(--bg-card)',
+        border: embedded ? 'none' : '1px solid var(--border-primary)',
+        boxShadow: embedded ? 'none' : 'var(--sidebar-shadow, 0 4px 16px rgba(0,0,0,0.18))',
         pointerEvents: 'auto',
       }}
     >
@@ -49,8 +50,8 @@ export function MapScopeControl({ value, onChange, daySelected }: MapScopeContro
           title={opt.title}
           onClick={() => onChange(opt.id)}
           style={{
-            height: 36,
-            padding: '0 12px',
+            height: embedded ? 32 : 36,
+            padding: embedded ? '0 10px' : '0 12px',
             borderRadius: 10,
             fontSize: 13,
             fontWeight: value === opt.id ? 600 : 500,

@@ -44,7 +44,6 @@ import { DayPlanSidebarTimeConfirmModal } from './DayPlanSidebarTimeConfirmModal
 import { DayPlanSidebarTransportDetailModal } from './DayPlanSidebarTransportDetailModal'
 import { TransitTitle, TransitLegChips, TransitItineraryInline } from './transitDisplay'
 import { DayPlanSidebarFooter } from './DayPlanSidebarFooter'
-import { ItineraryReadiness } from './ItineraryReadiness'
 import type { Trip, Day, Place, Category, Assignment, Accommodation, Reservation, AssignmentsMap, RouteResult, RouteSegment, DayNote } from '../../types'
 import { getGoogleMapsUrlForPlace } from './placeGoogleMaps'
 
@@ -60,7 +59,6 @@ interface DayPlanSidebarProps {
   selectedAssignmentId: number | null
   onSelectDay: (dayId: number | null, skipFit?: boolean) => void
   onPlaceClick: (placeId: number | null, assignmentId?: number | null) => void
-  onDayDetail: (day: Day) => void
   accommodations?: Accommodation[]
   onReorder: (dayId: number, orderedIds: number[]) => void
   onReorderDays?: (orderedIds: number[]) => void
@@ -126,7 +124,7 @@ function useDayPlanSidebar(props: DayPlanSidebarProps) {
   tripId,
   trip, days, places, categories, assignments,
   selectedDayId, selectedPlaceId, selectedAssignmentId,
-  onSelectDay, onPlaceClick, onDayDetail, accommodations = [],
+  onSelectDay, onPlaceClick, accommodations = [],
   onReorder, onReorderDays, onAddDay, onUpdateDayTitle, onRouteCalculated,
   onAssignToDay, onRemoveAssignment, onEditPlace, onDeletePlace,
   reservations = [],
@@ -1047,7 +1045,6 @@ function useDayPlanSidebar(props: DayPlanSidebarProps) {
     selectedAssignmentId,
     onSelectDay,
     onPlaceClick,
-    onDayDetail,
     accommodations,
     onReorder,
     onReorderDays,
@@ -1221,7 +1218,6 @@ const DayPlanSidebar = React.memo(function DayPlanSidebar(props: DayPlanSidebarP
     selectedAssignmentId,
     onSelectDay,
     onPlaceClick,
-    onDayDetail,
     accommodations,
     onReorder,
     onReorderDays,
@@ -1404,18 +1400,6 @@ const DayPlanSidebar = React.memo(function DayPlanSidebar(props: DayPlanSidebarP
         onOpenSearch={props.onOpenSearch}
       />
 
-      <ItineraryReadiness
-        tripId={tripId}
-        days={days}
-        places={places}
-        assignments={assignments}
-        reservations={reservations}
-        accommodations={accommodations}
-        onPlaceClick={(placeId) => onPlaceClick(placeId)}
-        onDayClick={onDayDetail}
-        onReservationClick={onEditReservation}
-      />
-
       {/* Tagesliste */}
       <div className={`scroll-container${draggingId ? '' : ' trek-stagger'}`} style={{ flex: 1, overflowY: 'auto', minHeight: 0 }} ref={scrollContainerRef} onScroll={(e) => onScrollTopChange?.((e.currentTarget as HTMLElement).scrollTop)}>
         {days.map((day, index) => {
@@ -1443,6 +1427,11 @@ const DayPlanSidebar = React.memo(function DayPlanSidebar(props: DayPlanSidebarP
           const merged = mergedItemsMap[day.id] || []
           const dayNoteUi = noteUi[day.id]
           const placeItems = merged.filter(i => i.type === 'place')
+          const geoLat = anyGeoPlace ? ('place' in anyGeoPlace ? anyGeoPlace.place?.lat : anyGeoPlace.lat) : undefined
+          const geoLng = anyGeoPlace ? ('place' in anyGeoPlace ? anyGeoPlace.place?.lng : anyGeoPlace.lng) : undefined
+          const weatherLat = loc?.place?.lat ?? geoLat
+          const weatherLng = loc?.place?.lng ?? geoLng
+          const hasWeather = !!(day.date && anyGeoPlace && weatherLat != null && weatherLng != null)
 
           return (
             <div key={day.id} style={{ borderBottom: '1px solid var(--border-faint)' }}>
@@ -1450,10 +1439,10 @@ const DayPlanSidebar = React.memo(function DayPlanSidebar(props: DayPlanSidebarP
               <div
                 className="dp-day-header"
                 data-selected={isSelected}
+                aria-current={isSelected ? 'date' : undefined}
                 onClick={() => {
                   onSelectDay(day.id)
                   expandDay(day.id)
-                  if (onDayDetail) onDayDetail(day)
                 }}
                 onDragOver={e => { e.preventDefault(); if (dragOverDayId !== day.id) setDragOverDayId(day.id) }}
                 onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragOverDayId(null) }}
@@ -1464,6 +1453,7 @@ const DayPlanSidebar = React.memo(function DayPlanSidebar(props: DayPlanSidebarP
                   position: 'relative',
                   cursor: 'pointer',
                   background: isDragTarget ? 'rgba(17,24,39,0.07)' : (isSelected ? 'var(--bg-selected)' : 'transparent'),
+                  boxShadow: isSelected ? 'inset 3px 0 var(--accent)' : undefined,
                   transition: 'background 0.12s',
                   userSelect: 'none',
                   outline: isDragTarget ? '2px dashed rgba(17,24,39,0.25)' : 'none',
@@ -1475,15 +1465,7 @@ const DayPlanSidebar = React.memo(function DayPlanSidebar(props: DayPlanSidebarP
                 onMouseLeave={e => { if (!isSelected) e.currentTarget.style.background = isDragTarget ? 'rgba(17,24,39,0.07)' : 'transparent' }}
               >
                 {/* Tages-Badge: Nummer oben, darunter (falls vorhanden) das Wetter des Tages */}
-                {(() => {
-                  // anyGeoPlace is an assignment (has .place) or a bare place — read coords from either.
-                  const geoLat = anyGeoPlace ? ('place' in anyGeoPlace ? anyGeoPlace.place?.lat : anyGeoPlace.lat) : undefined
-                  const geoLng = anyGeoPlace ? ('place' in anyGeoPlace ? anyGeoPlace.place?.lng : anyGeoPlace.lng) : undefined
-                  const wLat = loc?.place?.lat ?? geoLat
-                  const wLng = loc?.place?.lng ?? geoLng
-                  const hasWeather = !!(day.date && anyGeoPlace && wLat != null && wLng != null)
-                  return (
-                    <div style={{
+                <div style={{
                       flexShrink: 0, alignSelf: 'center',
                       width: hasWeather ? 48 : 28,
                       borderRadius: hasWeather ? 14 : '50%',
@@ -1498,13 +1480,11 @@ const DayPlanSidebar = React.memo(function DayPlanSidebar(props: DayPlanSidebarP
                         <>
                           <div style={{ width: '64%', height: 1, background: 'currentColor', opacity: 0.25 }} />
                           <div style={{ padding: '5px 0 6px' }}>
-                            <WeatherWidget lat={wLat} lng={wLng} date={day.date} stacked />
+                            <WeatherWidget lat={weatherLat} lng={weatherLng} date={day.date} stacked />
                           </div>
                         </>
                       )}
-                    </div>
-                  )
-                })()}
+                </div>
 
                 <div className="dp-day-header-content" style={{ flex: 1, minWidth: 0 }}>
                   {editingDayId === day.id ? (
@@ -1523,13 +1503,12 @@ const DayPlanSidebar = React.memo(function DayPlanSidebar(props: DayPlanSidebarP
                       }}
                     />
                   ) : (<>
-                    {/* Title + date share one baseline; date flush-right. ⋯ is corner-pinned separately. */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, width: '100%' }}>
-                      <span style={{ flex: 1, minWidth: 0, fontSize: 'calc(14px * var(--fs-scale-body, 1))', fontWeight: 600, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', lineHeight: 1.25 }}>
+                    <div style={{ minWidth: 0, width: '100%' }}>
+                      <span style={{ display: '-webkit-box', minWidth: 0, fontSize: 'calc(14px * var(--fs-scale-body, 1))', fontWeight: 600, color: 'var(--text-primary)', overflow: 'hidden', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, lineHeight: 1.25 }}>
                         {day.title || t('dayplan.dayN', { n: index + 1 })}
                       </span>
                       {formattedDate && (
-                        <span style={{ flexShrink: 0, fontSize: 'calc(12.5px * var(--fs-scale-caption, 1))', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap', lineHeight: 1.25 }}>
+                        <span style={{ display: 'block', marginTop: 3, fontSize: 'calc(11.5px * var(--fs-scale-caption, 1))', fontWeight: 500, color: 'var(--text-secondary)', lineHeight: 1.2 }}>
                           {formattedDate}
                         </span>
                       )}
@@ -1669,6 +1648,11 @@ const DayPlanSidebar = React.memo(function DayPlanSidebar(props: DayPlanSidebarP
                       handleMergedDrop(day.id, 'note', Number(noteId), lastItem.type, lastItem.data.id, true)
                   }}
                 >
+                  {hasWeather && (
+                    <div style={{ margin: '4px 10px 8px' }}>
+                      <WeatherWidget lat={weatherLat} lng={weatherLng} date={day.date} details />
+                    </div>
+                  )}
                   {hotelLegs[day.id]?.top && (
                     <HotelRouteConnector seg={hotelLegs[day.id]!.top!.seg} name={hotelLegs[day.id]!.top!.name} profile={routeProfile} placement="top" />
                   )}

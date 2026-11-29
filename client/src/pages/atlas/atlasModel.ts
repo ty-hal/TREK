@@ -64,6 +64,53 @@ export function normalizeRegionName(name: string): string {
     .trim()
 }
 
+export const ATLAS_VISITED_COLORS = ['#0072B2', '#E69F00', '#009E73', '#D55E00', '#CC79A7', '#332288', '#56B4E9', '#AA4499', '#44AA99', '#882255']
+
+export function atlasVisitedColorMap(features: { properties?: Record<string, unknown>; geometry?: { coordinates?: unknown }; id?: string }[], visitedCodes: Set<string>): Record<string, string> {
+  const neighbors = new Map<string, Set<string>>()
+  const edges = new Map<string, string>()
+  const codeOf = (feature: typeof features[number]) => String(feature.properties?.ADM0_A3 || feature.properties?.ISO_A3 || feature.properties?.['ISO3166-1-Alpha-3'] || feature.id || '')
+  for (const feature of features) {
+    const code = codeOf(feature)
+    const visit = (node: unknown): void => {
+      if (!Array.isArray(node)) return
+      if (node.length && Array.isArray(node[0]) && typeof node[0][0] === 'number') {
+        for (let i = 1; i < node.length; i++) {
+          const point = (p: number[]) => `${p[0].toFixed(4)},${p[1].toFixed(4)}`
+          const a = point(node[i - 1] as number[]), b = point(node[i] as number[])
+          const edge = a < b ? `${a}|${b}` : `${b}|${a}`
+          const other = edges.get(edge)
+          if (other && other !== code) {
+            ;(neighbors.get(code) || neighbors.set(code, new Set()).get(code)!).add(other)
+            ;(neighbors.get(other) || neighbors.set(other, new Set()).get(other)!).add(code)
+          } else edges.set(edge, code)
+        }
+        return
+      }
+      node.forEach(visit)
+    }
+    visit(feature.geometry?.coordinates)
+  }
+
+  const lab = (hex: string): number[] => {
+    const rgb = hex.match(/[\da-f]{2}/gi)!.map(v => parseInt(v, 16) / 255).map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+    const [x, y, z] = [(rgb[0] * .4124 + rgb[1] * .3576 + rgb[2] * .1805) / .95047, rgb[0] * .2126 + rgb[1] * .7152 + rgb[2] * .0722, (rgb[0] * .0193 + rgb[1] * .1192 + rgb[2] * .9505) / 1.08883].map(v => v > .008856 ? Math.cbrt(v) : 7.787 * v + 16 / 116)
+    return [116 * y - 16, 500 * (x - y), 200 * (y - z)]
+  }
+  const palette = ATLAS_VISITED_COLORS.map(color => ({ color, lab: lab(color) }))
+  const colorMap: Record<string, string> = {}
+  const order = [...visitedCodes].sort((a, b) => (neighbors.get(b)?.size || 0) - (neighbors.get(a)?.size || 0) || a.localeCompare(b))
+  for (const code of order) {
+    const used = [...(neighbors.get(code) || [])].map(neighbor => colorMap[neighbor]).filter(Boolean).map(color => palette.find(entry => entry.color === color)!.lab)
+    const best = palette.reduce((choice, candidate) => {
+      const distance = used.length ? Math.min(...used.map(other => Math.hypot(candidate.lab[0] - other[0], candidate.lab[1] - other[1], candidate.lab[2] - other[2]))) : Infinity
+      return distance > choice.distance ? { color: candidate.color, distance } : choice
+    }, { color: palette[0].color, distance: -1 })
+    colorMap[code] = best.color
+  }
+  return colorMap
+}
+
 // Convert country code to flag emoji
 export function countryCodeToFlag(code: string): string {
   if (!code || code.length !== 2) return ''
